@@ -370,11 +370,19 @@ export function OneMoreFloor({
     };
   }, []);
   function tap(pad: number) {
-    if (phaseRef.current !== "respond" || held.current.has(pad)) return;
-    held.current.add(pad);
     const a = audio.current,
       t = timeline.current;
-    if (!a || !t) return;
+    if (
+      !a ||
+      !t ||
+      t.preview ||
+      phaseRef.current === "paused" ||
+      a.context.currentTime < t.response + t.elapsed / 1000 ||
+      a.context.currentTime >= t.end ||
+      held.current.has(pad)
+    )
+      return;
+    held.current.add(pad);
     const at =
       Math.round((a.context.currentTime - t.response) * 1000) +
       offsetRef.current;

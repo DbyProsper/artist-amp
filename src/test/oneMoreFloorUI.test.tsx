@@ -76,6 +76,82 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("Tower decision and recovery UI", () => {
+  it("resumes a committed response with judged taps intact and ignores held keys", async () => {
+    fixture.get.mockResolvedValue({
+      ...offer,
+      floor: 1,
+      cleared: 0,
+      revision: 0,
+      unbanked: 0,
+      phase: "committed",
+    });
+    fixture.action.mockImplementation(() => new Promise(() => {}));
+    await mount();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: /Listen & play/ })),
+    );
+    fixture.clock = 4.95;
+    await act(async () => {
+      vi.advanceTimersByTime(40);
+    });
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "f" });
+      fireEvent.keyDown(window, { key: "f", repeat: true });
+      fireEvent.keyUp(window, { key: "f" });
+    });
+    fixture.clock = 5.55;
+    await act(async () => {
+      vi.advanceTimersByTime(40);
+      fireEvent.keyDown(window, { key: "j" });
+      fireEvent.keyUp(window, { key: "j" });
+    });
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    await act(async () =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    expect(
+      screen.queryByRole("button", { name: /Bank & Exit/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      JSON.parse(localStorage.getItem("musicinsta:floor:fixture:attempt")!)
+        .presses,
+    ).toHaveLength(2);
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: false,
+    });
+    await act(async () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: /Resume with count-in/ }),
+      ),
+    );
+    fixture.clock = 8.7;
+    await act(async () => {
+      vi.advanceTimersByTime(40);
+      fireEvent.keyDown(window, { key: "f" });
+      fireEvent.keyUp(window, { key: "f" });
+    });
+    fixture.clock = 9.3;
+    await act(async () => {
+      vi.advanceTimersByTime(40);
+      fireEvent.keyDown(window, { key: "j" });
+      fireEvent.keyUp(window, { key: "j" });
+    });
+    fixture.clock = 10;
+    await act(async () => {
+      vi.advanceTimersByTime(40);
+    });
+    expect(fixture.action).toHaveBeenCalledTimes(1);
+    expect(fixture.action.mock.calls[0][0].presses).toEqual([
+      { pad: 0, at: 0 },
+      { pad: 1, at: 600 },
+      { pad: 0, at: 1200 },
+      { pad: 1, at: 1800 },
+    ]);
+  });
   it("keeps Floor 4 at 480 and +160 after two free previews", async () => {
     await mount();
     for (let i = 0; i < 2; i++) {
