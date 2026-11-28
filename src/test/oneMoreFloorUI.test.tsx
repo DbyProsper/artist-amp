@@ -65,6 +65,7 @@ async function mount() {
   });
 }
 beforeEach(() => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.useFakeTimers();
   fixture.clock = 0;
   fixture.get.mockReset().mockResolvedValue(offer);
@@ -72,10 +73,54 @@ beforeEach(() => {
   localStorage.clear();
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   vi.useRealTimers();
 });
 describe("Tower decision and recovery UI", () => {
+  it("records pointer presses once without requiring keyboard events", async () => {
+    fixture.get.mockResolvedValue({
+      ...offer,
+      floor: 1,
+      cleared: 0,
+      revision: 0,
+      unbanked: 0,
+      phase: "committed",
+    });
+    fixture.action.mockImplementation(() => new Promise(() => {}));
+    await mount();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: /Listen & play/ })),
+    );
+    const pads = [
+      screen.getByRole("button", { name: "Violet triangle pad, F key" }),
+      screen.getByRole("button", { name: "Pink circle pad, J key" }),
+    ];
+    pads.forEach((p) =>
+      Object.defineProperty(p, "setPointerCapture", { value: vi.fn() }),
+    );
+    for (let i = 0; i < 4; i++) {
+      fixture.clock = 4.95 + i * 0.6;
+      await act(async () => {
+        vi.advanceTimersByTime(40);
+      });
+      await act(async () => {
+        fireEvent.pointerDown(pads[i % 2], { pointerId: 1 });
+        fireEvent.pointerDown(pads[i % 2], { pointerId: 1 });
+        fireEvent.pointerUp(pads[i % 2], { pointerId: 1 });
+      });
+    }
+    fixture.clock = 7.5;
+    await act(async () => {
+      vi.advanceTimersByTime(40);
+    });
+    expect(fixture.action.mock.calls[0][0].presses).toEqual([
+      { pad: 0, at: 0 },
+      { pad: 1, at: 600 },
+      { pad: 0, at: 1200 },
+      { pad: 1, at: 1800 },
+    ]);
+  });
   it("resumes a committed response with judged taps intact and ignores held keys", async () => {
     fixture.get.mockResolvedValue({
       ...offer,
