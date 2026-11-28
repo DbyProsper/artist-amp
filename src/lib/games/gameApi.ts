@@ -18,3 +18,7 @@ export interface ReleaseCloudState { sessionId:string;seed:string;level:number;m
 export const getActiveReleaseState=()=>gameRequest<ReleaseCloudState>('/games/release/state');
 export const saveReleaseState=(sessionId:string,expectedRevision:number,actions:string[])=>gameRequest<{saved:boolean;revision:number}>('/games/release/state',{sessionId,expectedRevision,actions},'PATCH');
 export const saveGamePreferences=(preferences:Partial<GamePreferences>)=>gameRequest<{preferences:GamePreferences}>('/games/profile/preferences',preferences,'PATCH');
+export interface FloorRun {sessionId:string;rulesetVersion:string;floor:number;cleared:number;phase:'committed'|'offer'|'settling'|'settled';revision:number;unbanked:number;banked:number;lost:number;feedback:string;award?:Awaited<ReturnType<typeof submitGameResult>>}
+export const getFloorRun=()=>gameRequest<FloorRun>('/games/floor/state');
+export const startFloorRun=()=>gameRequest<FloorRun>('/games/floor/run',{});
+export const actFloorRun=(body:Record<string,unknown>)=>gameRequest<FloorRun>('/games/floor/action',body);
