@@ -38,13 +38,14 @@ import {
   type GameProfile,
 } from "@/lib/games/gameApi";
 import { FlappyGame as FlappyGameV2 } from "@/components/games/FlappyGame";
+import { SoundSlingGame } from '@/components/games/SoundSlingGame';
 import { MemoryHeistGame as MemoryHeistV2 } from "@/components/games/MemoryHeistGame";
 import { ReleaseDaySimulator } from "@/components/games/ReleaseDaySimulator";
 import { MusicInstaPiano } from "@/games/musicinsta-piano/components/MusicInstaPiano";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 type ActiveGame =
-  "release-day" | "musicinsta-piano" | "memory-heist" | "flappy" | null;
+  "sound-sling" | "release-day" | "musicinsta-piano" | "memory-heist" | "flappy" | null;
 type RewardGrant = { points: number; kind: string; amount: number };
 type ReleaseOption = {
   label: string;
@@ -86,7 +87,7 @@ export default function GamesPage() {
   const navigate = useNavigate();
   const requestedChallenge = searchParams.get("challenge") as ActiveGame;
   const [active, setActive] = useState<ActiveGame>(() =>
-    ["release-day", "musicinsta-piano", "memory-heist", "flappy"].includes(
+    ["sound-sling", "release-day", "musicinsta-piano", "memory-heist", "flappy"].includes(
       String(requestedChallenge),
     )
       ? requestedChallenge
@@ -122,6 +123,7 @@ export default function GamesPage() {
     );
   };
   const milestone = nextMilestone(profile.points);
+  if (active === 'sound-sling') return <SoundSlingGame profile={profile} onExit={()=>setActive(null)} onVerified={verified}/>;
   if (active === "release-day")
     return (
       <ReleaseDaySimulator
