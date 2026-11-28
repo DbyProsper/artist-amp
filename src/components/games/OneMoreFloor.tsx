@@ -64,6 +64,7 @@ export function OneMoreFloor({
   const [flash, setFlash] = useState(-1);
   const [beat, setBeat] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [tapFeedback, setTapFeedback] = useState("");
   const [muted, setMuted] = useState(
     () => localStorage.getItem("floor:mute") === "true",
   );
@@ -90,6 +91,7 @@ export function OneMoreFloor({
     held.current.clear();
     setFlash(-1);
     setProgress(0);
+    setTapFeedback("");
     if (r.phase === "committed") {
       setPhase("ready");
       setMessage("Listen. Watch. Tap it back.");
@@ -389,6 +391,20 @@ export function OneMoreFloor({
       Math.round((a.context.currentTime - t.response) * 1000) +
       offsetRef.current;
     presses.current.push({ pad, at });
+    const c = FLOORS[runRef.current!.floor - 1],
+      index = presses.current.length - 1,
+      delta = at - (c.beats[index] ?? 0) * 600;
+    setTapFeedback(
+      index >= c.pads.length
+        ? "Extra tap"
+        : pad !== c.pads[index]
+          ? "Wrong pad"
+          : delta < -140
+            ? "Early"
+            : delta > 140
+              ? "Late"
+              : `On beat · ${delta > 0 ? "+" : ""}${delta} ms`,
+    );
     setProgress(presses.current.length);
     setFlash(pad);
     a.cue(pad, a.context.currentTime + 0.005);
@@ -572,6 +588,22 @@ export function OneMoreFloor({
               </button>
             ))}
           </div>
+          {!!tapFeedback && (
+            <p className="floor-risk" aria-live="polite">
+              {tapFeedback}
+            </p>
+          )}
+          {(phase === "result" || phase === "decision") &&
+            presses.current.length > 0 && (
+              <details className="floor-help">
+                <summary>Your phrase timing</summary>
+                <p>
+                  {presses.current
+                    .map((p) => `${p.pad ? "○" : "△"} ${p.at}ms`)
+                    .join(" · ")}
+                </p>
+              </details>
+            )}
           {phase === "decision" && (
             <>
               <div className="floor-decisions">
