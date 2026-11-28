@@ -114,6 +114,7 @@ export function OneMoreFloor({
   }
   useEffect(() => {
     mounted.current = true;
+    window.scrollTo(0, 0);
     let alive = true;
     try {
       pending.current =
@@ -219,6 +220,7 @@ export function OneMoreFloor({
     if (busy.current) return;
     busy.current = true;
     setPhase("loading");
+    setMessage("Opening the elevator…");
     try {
       const r = await startFloorRun();
       if (!mounted.current) return;
@@ -503,9 +505,11 @@ export function OneMoreFloor({
                 <div className="floor-keys" />
               </div>
               <p className="floor-layer">
-                {cleared
-                  ? `${cleared} layers playing · ${FLOORS[cleared - 1].layer}`
-                  : "After Hours Ascent · Original MusicInsta composition"}
+                {phase === "result" && !run?.banked
+                  ? "Arrangement quiet · Your banked rewards are safe"
+                  : cleared
+                    ? `${cleared} layers playing · ${FLOORS[cleared - 1].layer}`
+                    : "After Hours Ascent · Original MusicInsta composition"}
               </p>
             </div>
           </div>
