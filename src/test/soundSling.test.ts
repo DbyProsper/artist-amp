@@ -7,6 +7,10 @@ import {
   stepSling,
 } from "@/lib/games/soundSlingEngine";
 describe("Sound Sling browser/server fixtures", () => {
+  it('resolves the whole final-shot collapse before declaring loss',()=>{
+    const w=replaySling(3,[{x:8,y:0},{x:8,y:0},{x:35,y:-60}]);
+    expect(w.hit).toHaveLength(2);expect(w.finished).toBe(true);expect(slingScore(w)).toBe(200);
+  });
   for (const [level, x, y, score] of [
     [1, 38, -60, 200],
     [2, 69, -28, 200],
