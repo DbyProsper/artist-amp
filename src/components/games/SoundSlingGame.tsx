@@ -13,6 +13,7 @@ import {
   slingScore,
   SLING_LEVELS,
   SLING_RULESET,
+  quantize,
   type Shot,
 } from "@/lib/games/soundSlingEngine";
 
@@ -39,8 +40,12 @@ export function SoundSlingGame({
   const aimRef = useRef(aim);
   aimRef.current = aim;
   const [hud, setHud] = useState("");
-  const [muted, setMuted] = useState(()=>localStorage.getItem('sound-sling:muted')==='true');
-  useEffect(()=>{localStorage.setItem('sound-sling:muted',String(muted));},[muted]);
+  const [muted, setMuted] = useState(
+    () => localStorage.getItem("sound-sling:muted") === "true",
+  );
+  useEffect(() => {
+    localStorage.setItem("sound-sling:muted", String(muted));
+  }, [muted]);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
   const [status, setStatus] = useState("");
@@ -81,7 +86,7 @@ export function SoundSlingGame({
   };
   async function reset(n: number) {
     const request = ++generation.current;
-    session.current='';
+    session.current = "";
     setReady(false);
     setSaved(false);
     setStatus("Preparing stage…");
@@ -157,7 +162,7 @@ export function SoundSlingGame({
         draw(ctx, world.current, aimRef.current, drag.current);
         const w = world.current;
         setHud(
-          `${3 - w.shots} shots left · ${SLING_LEVELS[w.level - 1].targets.length - w.hit.length} targets remaining`,
+          `${3 - w.shots} shots left · ${SLING_LEVELS[w.level - 1].targets.length - w.hit.length} targets remaining${w.finished ? " · Attempt finished" : w.active ? " · Shot in flight" : ""}`,
         );
       } else acc = 0;
       last = now;
@@ -188,8 +193,8 @@ export function SoundSlingGame({
       y = 355 - ((e.clientY - r.top) * 500) / r.height;
     const len = Math.hypot(x, y);
     if (len > 100) {
-      x = (x / len) * 100;
-      y = (y / len) * 100;
+      x = (x / len) * 99;
+      y = (y / len) * 99;
     }
     setAim({
       x: Math.max(0, Math.round(x)),
@@ -246,7 +251,8 @@ export function SoundSlingGame({
           height={500}
           aria-label="Sound Sling stage. Arrow keys adjust aim and power. Space launches, Escape cancels, R retries."
           tabIndex={0}
-          className="aspect-[2/1] w-full touch-none rounded-2xl border-2 border-fuchsia-500 shadow-[0_0_45px_#ad19bb30] focus:outline focus:outline-2 focus:outline-white"
+          style={{ width: "min(100%, max(320px, calc((100dvh - 340px) * 2)))" }}
+          className="mx-auto block aspect-[2/1] max-w-full touch-none rounded-2xl border-2 border-fuchsia-500 shadow-[0_0_45px_#ad19bb30] focus:outline focus:outline-2 focus:outline-white"
           onPointerDown={(e) => {
             if (!ready || w.active || w.finished) return;
             const r = e.currentTarget.getBoundingClientRect();
@@ -302,7 +308,7 @@ export function SoundSlingGame({
               aria-label="Horizontal power"
               type="range"
               min="8"
-              max="90"
+              max="80"
               value={aim.x}
               onChange={(e) => setAim({ ...aim, x: Number(e.target.value) })}
             />
@@ -312,7 +318,7 @@ export function SoundSlingGame({
             <input
               aria-label="Vertical aim"
               type="range"
-              min="-40"
+              min="-60"
               max="40"
               value={aim.y}
               onChange={(e) => setAim({ ...aim, y: Number(e.target.value) })}
@@ -442,7 +448,8 @@ function draw(
   for (const p of w.props) {
     c.save();
     c.translate(p.x + p.w / 2, p.y + p.h / 2);
-    c.rotate(Math.max(-0.25, Math.min(0.25, p.vx / 1500)));
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      c.rotate(Math.max(-0.25, Math.min(0.25, p.vx / 1500)));
     const g = c.createLinearGradient(-p.w / 2, 0, p.w / 2, 0);
     g.addColorStop(0, "#572065");
     g.addColorStop(0.5, "#351144");
@@ -536,9 +543,9 @@ function draw(
     c.fillStyle = "#ffb6ec";
     for (let i = 0; i < 28; i++) {
       for (let t = 0; t < 4; t++) {
-        vy += 5;
-        x += vx / 120;
-        y += vy / 120;
+        vy = quantize(vy + 5);
+        x = quantize(x + vx / 120);
+        y = quantize(y + vy / 120);
       }
       if (y > 460) break;
       c.beginPath();
