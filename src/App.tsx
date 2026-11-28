@@ -49,6 +49,41 @@ const AboutPage = lazy(() => import('./pages/AboutPage'));
 const GamesPage = lazy(() => import('./pages/GamesPage'));
 
 const queryClient = new QueryClient();
+const RETURN_REFRESH_AFTER_MS = 30 * 60 * 1000;
+
+function RefreshAfterAbsence() {
+  const awaySinceRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const storageKey = 'musicinsta_away_since';
+    const markAway = () => {
+      const now = Date.now();
+      awaySinceRef.current = now;
+      sessionStorage.setItem(storageKey, String(now));
+    };
+    const refreshIfStale = () => {
+      if (document.hidden) return;
+      const stored = Number(sessionStorage.getItem(storageKey));
+      const awaySince = awaySinceRef.current ?? (Number.isFinite(stored) && stored > 0 ? stored : null);
+      awaySinceRef.current = null;
+      sessionStorage.removeItem(storageKey);
+      if (awaySince && Date.now() - awaySince >= RETURN_REFRESH_AFTER_MS) window.location.reload();
+    };
+    const onVisibilityChange = () => document.hidden ? markAway() : refreshIfStale();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', markAway);
+    window.addEventListener('pageshow', refreshIfStale);
+    window.addEventListener('focus', refreshIfStale);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', markAway);
+      window.removeEventListener('pageshow', refreshIfStale);
+      window.removeEventListener('focus', refreshIfStale);
+    };
+  }, []);
+
+  return null;
+}
 
 const routeFallback = <div className="grid min-h-screen place-items-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>;
 
@@ -185,6 +220,7 @@ const AppRoutes = () => {
   return (
     <div className="min-h-screen bg-background">
       <ScrollToTop />
+      <RefreshAfterAbsence />
       <ClearGuestPlayerOnAuth />
       <GlobalQuotaPrompt />
       <GlobalCallManager />

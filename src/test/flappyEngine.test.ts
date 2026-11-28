@@ -31,6 +31,17 @@ describe("Flappy v3 deterministic engine", () => {
     expect(end.gap).toBeGreaterThanOrEqual(116);
   });
 
+  it("starts every new level faster than the previous level and accelerates during play", () => {
+    for (let level = 1; level < 10; level += 1) {
+      expect(difficultyAt(level + 1, 0).speed).toBeGreaterThan(
+        difficultyAt(level, 0).speed,
+      );
+      expect(difficultyAt(level, levelTarget(level)).speed).toBeGreaterThan(
+        difficultyAt(level, 0).speed,
+      );
+    }
+  });
+
   it("produces identical worlds from the same seed", () => {
     const first = createFlappyRun("verified-seed", 4);
     const second = createFlappyRun("verified-seed", 4);

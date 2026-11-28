@@ -81,13 +81,15 @@ export function difficultyAt(
   const eased = progress * progress * (3 - 2 * progress);
   const levelIndex = Math.max(0, Math.min(9, level - 1));
   const start = {
-    speed: 165 + levelIndex * 7,
+    // Every level opens noticeably faster than the one before it, while the
+    // eased in-level ramp keeps the first gates readable rather than abrupt.
+    speed: 180 + levelIndex * 10,
     gap: 196 - levelIndex * 2.5,
     spacing: 270 - levelIndex * 2,
     variation: 34 + levelIndex * 2,
   };
   const end = {
-    speed: 235 + levelIndex * 7.5,
+    speed: 245 + levelIndex * 9,
     gap: Math.max(116, 148 - levelIndex * 3.2),
     spacing: Math.max(218, 238 - levelIndex * 2),
     variation: 76 + levelIndex * 3,

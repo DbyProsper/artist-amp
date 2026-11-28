@@ -333,15 +333,15 @@ export default function EditProfilePage() {
             <h1 className="font-display font-bold text-lg">Edit Profile</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              onClick={() => toast.info('Verification request submitted! We\'ll review your application.')}
+            {profile && !profile.is_verified && <Button
+              onClick={() => navigate('/settings')}
               variant="outline"
               size="sm"
               className="gap-1"
             >
               <BadgeCheck className="w-4 h-4" />
               Request Verification
-            </Button>
+            </Button>}
             <Button onClick={handleSave} disabled={loading} size="sm">
               <Save className="w-4 h-4 mr-1" />
               {loading ? 'Saving...' : 'Save'}

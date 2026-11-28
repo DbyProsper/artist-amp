@@ -40,6 +40,7 @@ type YouTubePlayerApi = {
   getPlayerState?: () => number;
   mute?: () => void;
   unMute?: () => void;
+  destroy?: () => void;
 };
 let youtubeApiPromise: Promise<void> | null = null;
 function loadYouTubePlayerApi() {
@@ -60,17 +61,19 @@ function YouTubeGlobalPlayback({ visible, artworkRef }: { visible: boolean; artw
   const wantedPlaying = useRef(isPlaying);
   const endedVideo = useRef<string | null>(null);
   const blockedTimer = useRef(0);
-  const [mobileRect, setMobileRect] = useState<DOMRect | null>(null);
+  const startupPending = useRef(false);
+  const [artworkRect, setArtworkRect] = useState<DOMRect | null>(null);
   const videoId = currentTrack?.provider === "youtube" ? currentTrack.youtubeVideoId : undefined;
 
   useLayoutEffect(() => {
-    if (!visible || !artworkRef.current) { setMobileRect(null); return; }
-    const update = () => setMobileRect(window.innerWidth < 1024 && artworkRef.current ? artworkRef.current.getBoundingClientRect() : null);
+    if (!visible || !artworkRef.current) { setArtworkRect(null); return; }
+    const update = () => setArtworkRect(artworkRef.current?.getBoundingClientRect() ?? null);
     update();
     const observer = new ResizeObserver(update);
     observer.observe(artworkRef.current);
     window.addEventListener('resize', update);
-    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
+    window.addEventListener('scroll', update, true);
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); window.removeEventListener('scroll', update, true); };
   }, [artworkRef, visible]);
 
   useEffect(() => {
@@ -100,16 +103,16 @@ function YouTubeGlobalPlayback({ visible, artworkRef }: { visible: boolean; artw
     window.addEventListener('musicinsta:youtube-play', forcePlay);
     void loadYouTubePlayerApi().then(() => {
       if(cancelled||!frame.current)return;
-      const instance = new (window as any).YT.Player(frame.current,{events:{onReady:(event:any)=>{const target=event.target as YouTubePlayerApi;target.setVolume?.(volume);if(wantedPlaying.current){target.mute?.();target.playVideo?.();blockedTimer.current=window.setTimeout(()=>{const state=Number(target.getPlayerState?.());if(state===1){target.unMute?.();target.setVolume?.(volume);}else syncExternalPlayback(Number(target.getCurrentTime?.())||0,Number(target.getDuration?.())||0,false);},1200);}const duration=Number(target.getDuration?.())||0;syncExternalPlayback(Number(target.getCurrentTime?.())||0,duration,wantedPlaying.current);},onStateChange:(event:any)=>{const target=event.target as YouTubePlayerApi;const state=Number(event.data);const duration=Number(target.getDuration?.())||0;if(state===1){window.clearTimeout(blockedTimer.current);target.unMute?.();target.setVolume?.(volume);}syncExternalPlayback(Number(target.getCurrentTime?.())||0,duration,state===1?true:state===2||state===0?false:undefined);if(state===1)endedVideo.current=null;if(state===0&&endedVideo.current!==videoId){endedVideo.current=videoId;externalEnded();}}}}) as YouTubePlayerApi;
+      const instance = new (window as any).YT.Player(frame.current,{events:{onReady:(event:any)=>{if(cancelled)return;const target=event.target as YouTubePlayerApi;target.setVolume?.(volume);if(wantedPlaying.current){startupPending.current=true;target.mute?.();target.playVideo?.();blockedTimer.current=window.setTimeout(()=>{if(cancelled)return;const state=Number(target.getPlayerState?.());if(state===1){startupPending.current=false;target.unMute?.();target.setVolume?.(volume);}else{startupPending.current=false;syncExternalPlayback(Number(target.getCurrentTime?.())||0,Number(target.getDuration?.())||0,false);}},1600);}const duration=Number(target.getDuration?.())||0;syncExternalPlayback(Number(target.getCurrentTime?.())||0,duration,wantedPlaying.current);},onStateChange:(event:any)=>{if(cancelled)return;const target=event.target as YouTubePlayerApi;const state=Number(event.data);const duration=Number(target.getDuration?.())||0;if(state===1){startupPending.current=false;window.clearTimeout(blockedTimer.current);target.unMute?.();target.setVolume?.(volume);}const transientStartupPause=startupPending.current&&wantedPlaying.current&&(state===-1||state===2||state===5);syncExternalPlayback(Number(target.getCurrentTime?.())||0,duration,state===1?true:!transientStartupPause&&(state===2||state===0)?false:undefined);if(state===1)endedVideo.current=null;if(state===0&&endedVideo.current!==videoId){endedVideo.current=videoId;externalEnded();}}}}) as YouTubePlayerApi;
       player.current=instance;
       poll=window.setInterval(()=>{const active=player.current;if(!active||typeof active.getDuration!=='function'||typeof active.getCurrentTime!=='function')return;const mediaDuration=Number(active.getDuration())||0;if(mediaDuration>0)syncExternalPlayback(Number(active.getCurrentTime())||0,mediaDuration);},250);
     });
-    return()=>{cancelled=true;window.removeEventListener('musicinsta:youtube-seek',seek);window.removeEventListener('musicinsta:youtube-play',forcePlay);window.clearInterval(poll);window.clearTimeout(blockedTimer.current);player.current?.pauseVideo?.();player.current=null;};
+    return()=>{cancelled=true;startupPending.current=false;window.removeEventListener('musicinsta:youtube-seek',seek);window.removeEventListener('musicinsta:youtube-play',forcePlay);window.clearInterval(poll);window.clearTimeout(blockedTimer.current);player.current?.destroy?.();player.current=null;};
   },[externalEnded,syncExternalPlayback,videoId]);
   if (!videoId) return null;
   const src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?enablejsapi=1&autoplay=1&controls=1&playsinline=1&rel=0&origin=${encodeURIComponent(window.location.origin)}`;
-  const mobileStyle = mobileRect ? { left: mobileRect.left, top: mobileRect.top, width: mobileRect.width, height: mobileRect.height } : undefined;
-  return <div style={mobileStyle} className={cn("overflow-hidden bg-black shadow-2xl", isExpanded && visible ? mobileRect ? "fixed z-[60] rounded-2xl" : "fixed left-1/2 top-1/2 z-[60] aspect-video w-[calc(100%-4rem)] max-w-2xl -translate-x-1/2 -translate-y-[74%] rounded-2xl" : "fixed -left-[9999px] top-0 h-[180px] w-[320px]")}><iframe key={videoId} ref={frame} title={`${currentTrack?.title || 'YouTube'} video`} src={src} className="h-full w-full border-0" allow="autoplay; encrypted-media; picture-in-picture" /></div>;
+  const visibleStyle = artworkRect ? { left: artworkRect.left, top: artworkRect.top, width: artworkRect.width, height: artworkRect.height } : undefined;
+  return <div style={isExpanded && visible ? visibleStyle : undefined} className={cn("overflow-hidden bg-black shadow-2xl", isExpanded && visible && artworkRect ? "fixed z-[60] rounded-2xl" : "fixed -left-[9999px] top-0 h-[180px] w-[320px]")}><iframe key={videoId} ref={frame} title={`${currentTrack?.title || 'YouTube'} video`} src={src} className="h-full w-full border-0" allow="autoplay; encrypted-media; picture-in-picture" /></div>;
 }
 
 function formatTime(seconds: number): string {
@@ -385,7 +388,7 @@ export function FullPlayer() {
                     📝
                   </button>
                 )}
-                {currentTrack.provider === 'youtube' && <button onClick={() => { setShowLyrics(false); setShowYouTubeVideo(value => !value); }} className={cn("inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold hover:bg-muted/50", showYouTubeVideo && "bg-primary/15 text-primary")} title={showYouTubeVideo ? 'Show artwork' : 'Watch video'}><Youtube className="h-4 w-4" />{showYouTubeVideo ? 'Artwork' : 'Video'}</button>}
+                {currentTrack.provider === 'youtube' && <button type="button" aria-pressed={showYouTubeVideo} onClick={() => { if (showLyrics) toggleLyrics(); setShowYouTubeVideo(value => !value); }} className={cn("inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold hover:bg-muted/50", showYouTubeVideo && "bg-primary/15 text-primary")} title={showYouTubeVideo ? 'Show artwork' : 'Watch video'}><Youtube className="h-4 w-4" />{showYouTubeVideo ? 'Artwork' : 'Video'}</button>}
                 <button
                   className="p-2 rounded-full hover:bg-muted/50 transition-colors"
                   onClick={() => setShowSettings(true)}
