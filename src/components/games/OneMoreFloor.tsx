@@ -63,6 +63,7 @@ export function OneMoreFloor({
   const [message, setMessage] = useState("Loading your tower…");
   const [flash, setFlash] = useState(-1);
   const [beat, setBeat] = useState(0);
+  const [clockMs, setClockMs] = useState(0);
   const [progress, setProgress] = useState(0);
   const [tapFeedback, setTapFeedback] = useState("");
   const [muted, setMuted] = useState(
@@ -323,6 +324,7 @@ export function OneMoreFloor({
         return;
       }
       if (now < t.count) {
+        setClockMs(Math.max(0, Math.round((now - t.listen) * 1000)));
         setPhase("listen");
         const ms = (now - t.listen) * 1000;
         setFlash(
@@ -335,11 +337,13 @@ export function OneMoreFloor({
             : -1,
         );
       } else if (now < t.response + t.elapsed / 1000) {
+        setClockMs(Math.max(0, Math.round((now - t.count) * 1000)));
         setPhase("count");
         setFlash(-1);
         setBeat(Math.min(4, Math.floor((now - t.count) / 0.6) + 1));
         setMessage("Count in — get ready");
       } else if (now < t.end) {
+        setClockMs(Math.max(0, Math.round((now - t.response) * 1000)));
         setPhase("respond");
         setMessage("Your turn — tap it back");
         setBeat(Math.floor((now - t.response) / 0.6) + 1);
@@ -558,6 +562,22 @@ export function OneMoreFloor({
                 </span>
               ))}
             </div>
+          )}
+          {["listen", "count", "respond"].includes(phase) && (
+            <progress
+              aria-label={
+                phase === "count" ? "Count-in timing" : "Phrase timing"
+              }
+              value={clockMs}
+              max={
+                phase === "count"
+                  ? 2400
+                  : responseLength(
+                      timeline.current?.preview ? floor + 1 : floor,
+                    )
+              }
+              className="floor-timing"
+            />
           )}
           <div className="floor-pads">
             {[0, 1].map((p) => (
