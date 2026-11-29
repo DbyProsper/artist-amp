@@ -1,6 +1,6 @@
 # Whack-a-Mole
 
-Published Games catalogue entry 9: https://artist-amp.vercel.app/games?challenge=whack-a-mole
+Published Games catalogue entry 7: https://artist-amp.vercel.app/games?challenge=whack-a-mole
 
 The original Studio Socket Groove is synthesized with Web Audio: 32 bars in 4/4 at 120 BPM, lasting 64 seconds after a separate four-count. Soundcheck has 8 targets across 8 bars; In the Mix has 32 across 16 bars; Final Chorus has 24 across 8 bars and ends in a four-hit fill. The chart and seed generator are versioned as `whack-a-mole-v1`.
 

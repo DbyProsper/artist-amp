@@ -8,9 +8,9 @@ export const GAME_CATALOGUE: Array<{ id: GameId; title: string; playable: boolea
   { id: 'memory-heist', title: 'Memory Heist', playable: true, difficulty: 'Memory', summary: 'Recover 48 music artefacts across four premium heist chapters.', colour: 'from-fuchsia-600 to-violet-900', cover: '/assets/games/memory-heist/ui/game-cover.png' },
   { id: 'one-more-floor', title: 'One More Floor', playable: true, difficulty: 'Rhythm · Risk & reward', summary: 'Climb a musical tower one risky floor at a time.', colour: 'from-pink-700 to-purple-950', cover:'/assets/games/one-more-floor-cover.svg' },
   { id: 'sound-sling', title: 'Sound Sling', playable: true, difficulty: 'Physics puzzle', summary: 'Clear the stage in three shots.', colour: 'from-pink-600 to-purple-950', cover: '/assets/games/sound-sling-cover.svg' },
+  { id: 'whack-a-mole', title: 'Whack-a-Mole', playable: true, difficulty: 'Rhythm arcade', summary: 'Tap studio targets before the beat moves on.', colour: 'from-pink-600 to-purple-950', cover:'/assets/games/whack/cover.svg' },
   { id: 'stack', title: 'Stack', playable: false, difficulty: 'Timing', summary: 'Place moving blocks; every missed edge is trimmed away.', colour: 'from-emerald-500 to-teal-700' },
   { id: '2048', title: '2048', playable: false, difficulty: 'Puzzle', summary: 'Swipe or use arrow keys to combine music-themed tiles.', colour: 'from-yellow-500 to-amber-700' },
-  { id: 'whack-a-mole', title: 'Whack-a-Mole', playable: true, difficulty: 'Rhythm arcade', summary: 'Tap studio targets before the beat moves on.', colour: 'from-pink-600 to-purple-950', cover:'/assets/games/whack/cover.svg' },
 ];
 
 export const REWARD_MILESTONES: Array<{ points: number; kind: RewardKind; amount: number }> = [
