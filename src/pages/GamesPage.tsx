@@ -40,13 +40,14 @@ import {
 import { FlappyGame as FlappyGameV2 } from "@/components/games/FlappyGame";
 import { SoundSlingGame } from '@/components/games/SoundSlingGame';
 import { OneMoreFloor } from '@/components/games/OneMoreFloor';
+import { WhackAMole } from '@/components/games/WhackAMole';
 import { MemoryHeistGame as MemoryHeistV2 } from "@/components/games/MemoryHeistGame";
 import { ReleaseDaySimulator } from "@/components/games/ReleaseDaySimulator";
 import { MusicInstaPiano } from "@/games/musicinsta-piano/components/MusicInstaPiano";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 type ActiveGame =
-  "one-more-floor" | "sound-sling" | "release-day" | "musicinsta-piano" | "memory-heist" | "flappy" | null;
+  "whack-a-mole" | "one-more-floor" | "sound-sling" | "release-day" | "musicinsta-piano" | "memory-heist" | "flappy" | null;
 type RewardGrant = { points: number; kind: string; amount: number };
 type ReleaseOption = {
   label: string;
@@ -88,7 +89,7 @@ export default function GamesPage() {
   const navigate = useNavigate();
   const requestedChallenge = searchParams.get("challenge") as ActiveGame;
   const [active, setActive] = useState<ActiveGame>(() =>
-    ["one-more-floor", "sound-sling", "release-day", "musicinsta-piano", "memory-heist", "flappy"].includes(
+    ["whack-a-mole", "one-more-floor", "sound-sling", "release-day", "musicinsta-piano", "memory-heist", "flappy"].includes(
       String(requestedChallenge),
     )
       ? requestedChallenge
@@ -124,6 +125,7 @@ export default function GamesPage() {
     );
   };
   const milestone = nextMilestone(profile.points);
+  if (active === 'whack-a-mole') return <WhackAMole profile={profile} onExit={()=>setActive(null)} onVerified={verified}/>;
   if (active === 'one-more-floor') return <OneMoreFloor profile={profile} onExit={()=>setActive(null)} onVerified={verified}/>;
   if (active === 'sound-sling') return <SoundSlingGame profile={profile} onExit={()=>setActive(null)} onVerified={verified}/>;
   if (active === "release-day")
