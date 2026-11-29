@@ -182,6 +182,12 @@ export class WhackAudio {
     this.paused = true;
     await this.context.suspend();
   }
+  restore(position: number) {
+    this.started = true;
+    this.frozen = position;
+    this.paused = true;
+    this.timer = window.setInterval(() => this.schedule(), 40);
+  }
   private cancelVoices() {
     for (const v of this.voices) {
       try {

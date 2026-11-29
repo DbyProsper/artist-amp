@@ -125,7 +125,7 @@ export default function GamesPage() {
     );
   };
   const milestone = nextMilestone(profile.points);
-  if (active === 'whack-a-mole') return <WhackAMole profile={profile} onExit={()=>setActive(null)} onVerified={verified}/>;
+  if (active === 'whack-a-mole') return <WhackAMole key={user?.uid} profile={profile} onExit={()=>setActive(null)} onVerified={verified}/>;
   if (active === 'one-more-floor') return <OneMoreFloor profile={profile} onExit={()=>setActive(null)} onVerified={verified}/>;
   if (active === 'sound-sling') return <SoundSlingGame profile={profile} onExit={()=>setActive(null)} onVerified={verified}/>;
   if (active === "release-day")

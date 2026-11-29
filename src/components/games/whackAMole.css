@@ -352,6 +352,7 @@
   box-shadow: 0 0 5px #e671ff;
 }
 .mole-transport {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -697,6 +698,58 @@
   }
   .mole-section-list {
     display: block;
+  }
+}
+@media (min-width: 851px) and (max-height: 800px) {
+  .mole-layout {
+    padding-top: 12px;
+  }
+  .mole-title {
+    font-size: 36px;
+  }
+  .mole-instruction {
+    margin: 5px 0 12px;
+  }
+  .mole-desk {
+    padding: 12px 36px 8px;
+    border-radius: 28px;
+  }
+  .mole-hud {
+    padding: 5px;
+  }
+  .mole-hud > div {
+    padding: 4px;
+  }
+  .mole-hud strong {
+    font-size: 28px;
+  }
+  .mole-hud small {
+    font-size: 10px;
+  }
+  .mole-feedback {
+    height: 36px;
+    font-size: 12px;
+  }
+  .mole-feedback.perfect {
+    font-size: 20px;
+  }
+  .mole-grid {
+    padding: 6px 8px 8px;
+    gap: 8px 12px;
+  }
+  .mole-socket {
+    height: 98px;
+  }
+  .mole-mic {
+    height: 66px;
+    width: 48px;
+  }
+  .mole-equalizer {
+    height: 25px;
+    margin-top: 10px;
+  }
+  .mole-transport {
+    margin-top: 18px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

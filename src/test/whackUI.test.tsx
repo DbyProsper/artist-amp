@@ -46,6 +46,10 @@ vi.mock("@/lib/games/whackAudio", () => ({
       this.frozen = this.position();
       this.paused = true;
     }
+    restore(position: number) {
+      this.frozen = position;
+      this.paused = true;
+    }
     async resume() {
       fx.clock = this.frozen;
       this.paused = false;
@@ -105,6 +109,46 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("Whack-a-Mole live controller", () => {
+  it("restores a paused round after reload without replacing its seed or judged targets", async () => {
+    await mount();
+    await time(0);
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "j" });
+      fireEvent.keyUp(window, { key: "j" });
+    });
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Pause" })),
+    );
+    expect(
+      JSON.parse(
+        localStorage.getItem("musicinsta:whack:pending:whack-fixture:active")!,
+      ).presses,
+    ).toHaveLength(1);
+    cleanup();
+    fx.clock = 50000;
+    await act(async () =>
+      render(
+        <WhackAMole
+          profile={profile}
+          onExit={() => {}}
+          onVerified={() => {}}
+        />,
+      ),
+    );
+    expect(
+      screen.getByText("Saved round restored. Resume from the same position."),
+    ).toBeInTheDocument();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: /Resume ·/ })),
+    );
+    fx.resuming = false;
+    await time(0);
+    expect(pad().getAttribute("aria-label")).toContain("empty");
+    await time(64000);
+    expect(fx.session).toHaveBeenCalledTimes(1);
+    expect(fx.submit.mock.calls[0][0].sessionId).toBe("whack-session");
+    expect(fx.submit.mock.calls[0][0].score).toBe(150);
+  });
   it("submits a 9,600 point perfect run with all 64 controller inputs", async () => {
     await mount();
     for (const t of whackChart("studio-fixture-v1")) {

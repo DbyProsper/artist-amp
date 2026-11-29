@@ -38,6 +38,14 @@ type Phase =
   | "resuming"
   | "results";
 type Pending = { payload: Record<string, unknown>; summary: Summary };
+type ActiveRound = {
+  rulesetVersion: string;
+  sessionId: string;
+  seed: string;
+  position: number;
+  offset: number;
+  presses: MolePress[];
+};
 const EMPTY: Summary = {
   score: 0,
   hits: 0,
@@ -101,7 +109,26 @@ export function WhackAMole({
   const presses = useRef<MolePress[]>([]);
   const held = useRef(new Set<string>());
   const session = useRef("");
+  const seed = useRef("");
+  const activeRecord = useRef<ActiveRound>();
   const initBusy = useRef(false);
+  function persistActive() {
+    if (!running.current || !session.current) return;
+    const at = audio.current?.position() ?? activeRecord.current?.position;
+    if (at === undefined || at >= WHACK_DURATION) return;
+    const record = {
+      rulesetVersion: WHACK_RULESET,
+      sessionId: session.current,
+      seed: seed.current,
+      position: at,
+      offset: prefs.current.offset,
+      presses: [...presses.current],
+    };
+    activeRecord.current = record;
+    try {
+      localStorage.setItem(storageKey + ":active", JSON.stringify(record));
+    } catch {}
+  }
   useEffect(() => {
     window.scrollTo(0, 0);
     mounted.current = true;
@@ -120,9 +147,42 @@ export function WhackAMole({
         setSaveStatus(
           "Finished round preserved. Retry saving this ranked result.",
         );
+      } else {
+        const active = JSON.parse(
+          localStorage.getItem(storageKey + ":active") || "null",
+        ) as ActiveRound | null;
+        if (
+          active?.rulesetVersion === WHACK_RULESET &&
+          active.sessionId &&
+          active.seed &&
+          Array.isArray(active.presses) &&
+          active.position >= -2000 &&
+          active.position < WHACK_DURATION
+        ) {
+          activeRecord.current = active;
+          session.current = active.sessionId;
+          seed.current = active.seed;
+          presses.current = active.presses;
+          const restored = whackChart(active.seed);
+          chartRef.current = restored;
+          setChart(restored);
+          setOffset(active.offset);
+          setPosition(active.position);
+          const stats = replayWhack(
+            restored,
+            active.presses,
+            active.position + active.offset,
+          );
+          setHud(stats);
+          hudRef.current = stats;
+          running.current = true;
+          setPhase("paused");
+          setFeedback("Saved round restored. Resume from the same position.");
+        }
       }
     } catch {}
     return () => {
+      persistActive();
       mounted.current = false;
       running.current = false;
       audio.current?.stop();
@@ -184,6 +244,10 @@ export function WhackAMole({
   function finish() {
     if (!running.current) return;
     running.current = false;
+    activeRecord.current = undefined;
+    try {
+      localStorage.removeItem(storageKey + ":active");
+    } catch {}
     const result = replayWhack(chartRef.current, presses.current);
     const summary = {
       score: result.score,
@@ -226,6 +290,10 @@ export function WhackAMole({
     if (initBusy.current || pendingRef.current) return;
     initBusy.current = true;
     running.current = false;
+    activeRecord.current = undefined;
+    try {
+      localStorage.removeItem(storageKey + ":active");
+    } catch {}
     audio.current?.stop();
     audio.current = undefined;
     setPhase("loading");
@@ -262,6 +330,7 @@ export function WhackAMole({
       if (s.rulesetVersion !== WHACK_RULESET)
         throw new Error("Incompatible ruleset");
       session.current = s.sessionId;
+      seed.current = s.seed;
       const next = whackChart(s.seed);
       chartRef.current = next;
       setChart(next);
@@ -300,15 +369,39 @@ export function WhackAMole({
     held.current.clear();
     setPhase("paused");
     void a.pause();
+    persistActive();
     setFeedback("Paused safely — your targets and streak are preserved");
   }
   async function resume() {
-    const a = audio.current;
-    if (!a || !running.current) return;
+    let a = audio.current;
+    if (!running.current) return;
     held.current.clear();
     setPhase("resuming");
     setCount(1);
     try {
+      if (!a) {
+        const saved = activeRecord.current;
+        if (!saved) return;
+        a = new WhackAudio();
+        audio.current = a;
+        a.restore(saved.position);
+        a.volumes(
+          prefs.current.musicVolume,
+          prefs.current.effectVolume,
+          prefs.current.muted,
+        );
+        const restoredAudio = a;
+        a.context.onstatechange = () => {
+          if (
+            mounted.current &&
+            running.current &&
+            audio.current === restoredAudio &&
+            !restoredAudio.paused &&
+            restoredAudio.context.state !== "running"
+          )
+            pause();
+        };
+      }
       await a.resume();
       setFeedback("Count back in — resume at the same position");
     } catch {
@@ -363,9 +456,11 @@ export function WhackAMole({
       if (document.hidden) pause();
     };
     document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("beforeunload", persistActive);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("beforeunload", persistActive);
     };
   }, []);
   function press(socket: number, source: string) {
@@ -585,9 +680,14 @@ export function WhackAMole({
               </Button>
             )}
             {phase === "paused" && (
-              <Button size="lg" onClick={() => void resume()}>
-                Resume · 4-count
-              </Button>
+              <>
+                <Button size="lg" onClick={() => void resume()}>
+                  Resume · 4-count
+                </Button>
+                <Button variant="outline" onClick={() => void start()}>
+                  Start new round
+                </Button>
+              </>
             )}
           </div>
           <progress
